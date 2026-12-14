@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZeroVault: encrypt files in your browser</title>
+<meta name="claude:search" content="ZeroVault website with a working file encryption tool. Pick a file to lock it with AES-256-GCM in the browser, save the .zvault file and key, or open one. Indigo and white product landing page about zero-knowledge secure file sharing.">
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--line:#dbe3ef;--text:#0f172a;--muted:#55637a;--pri:#4338ca;--on:#fff;--tint:#eef2ff;--bad:#b91c1c;--ok:#047857}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1120;--card:#161c2f;--line:#2b344d;--text:#e8ecf6;--muted:#a3aec6;--pri:#a5b4fc;--on:#111633;--tint:#1f2547;--bad:#fca5a5;--ok:#6ee7b7}}
+:root[data-theme=light]{--bg:#f4f7fb;--card:#fff;--line:#dbe3ef;--text:#0f172a;--muted:#55637a;--pri:#4338ca;--on:#fff;--tint:#eef2ff;--bad:#b91c1c;--ok:#047857}
+:root[data-theme=dark]{--bg:#0d1120;--card:#161c2f;--line:#2b344d;--text:#e8ecf6;--muted:#a3aec6;--pri:#a5b4fc;--on:#111633;--tint:#1f2547;--bad:#fca5a5;--ok:#6ee7b7}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+.w{max-width:960px;margin:auto;padding:0 20px}h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.1;letter-spacing:-.03em;margin:.3em 0}h2{letter-spacing:-.02em;margin:0 0 .6em}h3{margin:0 0 .3em;font-size:1.05rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<style>nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}nav b{font-size:1.2rem}a{color:var(--pri)}header{padding:40px 0 48px}header p{max-width:620px;color:var(--muted);font-size:1.15rem}
+.btn{display:inline-block;background:var(--pri);color:var(--on);border:1px solid var(--pri);border-radius:10px;padding:11px 18px;font:600 1rem system-ui,sans-serif;cursor:pointer;text-decoration:none}.btn.alt{background:transparent;color:var(--pri)}.btn:disabled{opacity:.45;cursor:default}</style>
+<div class="w"><nav><b>🔒 ZeroVault</b><a href="#tool">Try it</a></nav>
+<header><h1>Share sensitive documents without worrying about leaks.</h1>
+<p>ZeroVault encrypts your file inside your browser, so whoever carries it sees only scrambled data.</p>
+<a class="btn" href="#tool">Encrypt a file</a></header></div>
+
+<style>.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}label{display:block;font-weight:600;margin:12px 0 6px}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#msg,#msg2{min-height:1.5em;margin:12px 0 0;overflow-wrap:anywhere}.err{color:var(--bad)}.ok{color:var(--ok)}.note{color:var(--muted);font-size:.9rem}[hidden]{display:none!important}#preview img{max-width:100%;margin-top:14px;border-radius:10px}</style>
+<main class="w" id="tool"><div class="card">
+<div class="tabs"><button class="btn" id="t1" type="button">Lock a file</button><button class="btn alt" id="t2" type="button">Open a locked file</button></div>
+<section id="lock"><label for="f">Choose a file (up to 95 MB)</label><input type="file" id="f">
+<div class="row"><button class="btn" id="enc" type="button">Encrypt file</button></div><p id="msg" role="status"></p>
+<div id="out" hidden><label for="key">Secret key</label><input id="key" readonly>
+<div class="row"><button class="btn" id="save" type="button">Save locked file</button><button class="btn alt" id="copy" type="button">Copy key</button></div>
+<p class="note">Send the locked file and the key through different channels. The key is not stored anywhere: if you lose it, the file cannot be opened.</p></div></section>
+<section id="open" hidden><label for="vf">Locked file (.zvault.txt)</label><input type="file" id="vf">
+<label for="k2">Secret key</label><input id="k2" autocomplete="off" spellcheck="false">
+<div class="row"><button class="btn" id="dec" type="button">Decrypt</button><button class="btn" id="save2" type="button" hidden>Save original file</button></div><p id="msg2" role="status"></p><div id="preview"></div></section>
+</div></main>
+
+<style>.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}section.s{padding-top:56px}.grid p{margin:0;color:var(--muted)}footer{padding:48px 0}</style>
+<div class="w"><section class="s"><h2>How it works</h2><div class="grid">
+<div class="card"><h3>1. Lock</h3><p>A fresh 256-bit key encrypts the file and its name with AES-256-GCM.</p></div>
+<div class="card"><h3>2. Send</h3><p>Pass the locked file to your recipient, and the key separately.</p></div>
+<div class="card"><h3>3. Open</h3><p>They load both on this page. A wrong key or an altered file is rejected.</p></div></div></section>
+<section class="s"><h2>In the full ZeroVault app</h2><p class="note">These need the ZeroVault server and are not active on this page.</p><div class="grid">
+<div class="card"><h3>Passkey sign-in</h3><p>Touch ID, Face ID, Windows Hello or a security key instead of passwords.</p></div>
+<div class="card"><h3>Send to one person</h3><p>X25519 key exchange seals a file for a specific recipient.</p></div>
+<div class="card"><h3>Link controls</h3><p>Expiry, view limits, passcodes and instant revocation.</p></div>
+<div class="card"><h3>View-only and audit</h3><p>Watermarked previews that discourage copying, plus a log of access events.</p></div></div></section>
+<footer class="note">Files you choose here stay on your device. Nothing is uploaded.</footer></div>
+
+<script>
+const $=id=>document.getElementById(id), te=new TextEncoder, td=new TextDecoder, MAGIC="ZVLT1";
+const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const imp=(k,use)=>crypto.subtle.importKey("raw",k,"AES-GCM",false,[use]);
+// Layout: magic(5) | metaIv(12) | fileIv(12) | metaLen(4) | encrypted metadata | encrypted file
+async function lockBytes(data,meta){
+  const raw=crypto.getRandomValues(new Uint8Array(32)), key=await imp(raw,"encrypt");
+  const i1=crypto.getRandomValues(new Uint8Array(12)), i2=crypto.getRandomValues(new Uint8Array(12));
+  const m=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:i1},key,te.encode(JSON.stringify(meta))));
+  const c=await crypto.subtle.encrypt({name:"AES-GCM",iv:i2},key,data);
+  const len=new Uint8Array(4); new DataView(len.buffer).setUint32(0,m.length);
+  return {blob:new Blob([te.encode(MAGIC),i1,i2,len,m,c]),key:b64(raw)};
+}
+async function openBytes(buf,keyText){
+  const u=new Uint8Array(buf);
+  if(u.length<33||td.decode(u.slice(0,5))!==MAGIC) throw new Error("This is not a ZeroVault locked file.");
+  const n=new DataView(buf).getUint32(29);
+  try{
+    const key=await imp(unb64(keyText.trim()),"decrypt");
+    const meta=JSON.parse(td.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(5,17)},key,u.slice(33,33+n))));
+    const data=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(17,29)},key,u.slice(33+n));
+    return {meta,data};
+  }catch{throw new Error("Could not decrypt. Check the key, or the file may be damaged or altered.")}
+}
+const say=(id,text,cls="")=>{$(id).textContent=text;$(id).className=cls};
+let locked,opened,url,downloads=null;
+(async()=>{downloads=window.claude?await window.claude.use("downloads"):null})();
+const ALLOWED=/\.(gif|png|jpe?g|webp|mp4|webm|txt|json|md|docx|pptx|epub|csv|ttf|html|svg|pdf|xlsx|zip|fig|ics|mp3|m4a|tiff?|otf|woff2|psd|ai|sketch|step|stp|stl)$/i;
+async function save(filename,data){
+  try{
+    let note="";
+    if(downloads&&!ALLOWED.test(filename)){filename+=".txt";note=" Remove the .txt from the end of its name before opening it."}
+    if(downloads) {await downloads.save({filename,data});say($("lock").hidden?"msg2":"msg","Saved "+filename+"."+note,"ok")}
+    else if(window.claude) throw new Error("Saving is not available in this view.");
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+  }catch(e){say($("lock").hidden?"msg2":"msg",e.message||"The file was not saved.","err")}
+}
+function tab(open){$("lock").hidden=open;$("open").hidden=!open;$("t1").className="btn"+(open?" alt":"");$("t2").className="btn"+(open?"":" alt")}
+$("t1").onclick=()=>tab(false); $("t2").onclick=()=>tab(true);
+$("f").onchange=()=>{$("out").hidden=true;locked=null;say("msg","")};
+$("enc").onclick=async()=>{
+  const f=$("f").files[0]; if(!f) return say("msg","Choose a file first.","err");
+  if(f.size>95*1048576) return say("msg","That file is over 95 MB.","err");
+  $("enc").disabled=true; say("msg","Encrypting…");
+  try{const r=await lockBytes(await f.arrayBuffer(),{name:f.name,mimeType:f.type,size:f.size});
+    locked={blob:r.blob,name:"locked-"+Date.now()+".zvault.txt"};$("key").value=r.key;$("out").hidden=false;say("msg","Encrypted. Save the locked file and copy the key.","ok")}
+  catch{say("msg","Encryption failed.","err")}
+  $("enc").disabled=false;
+};
+$("save").onclick=()=>save(locked.name,locked.blob);
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("key").value);say("msg","Key copied.","ok")}catch{$("key").select();say("msg","Press Ctrl+C or Cmd+C to copy the selected key.")}};
+function clearOpened(){opened=null;$("save2").hidden=true;$("preview").replaceChildren();if(url)URL.revokeObjectURL(url);say("msg2","")}
+$("vf").onchange=$("k2").oninput=clearOpened;
+$("dec").onclick=async()=>{
+  clearOpened(); const f=$("vf").files[0]; if(!f||!$("k2").value) return say("msg2","Choose a locked file and enter its key.","err");
+  try{const {meta,data}=await openBytes(await f.arrayBuffer(),$("k2").value);
+    const type=String(meta.mimeType||"application/octet-stream");
+    opened={name:String(meta.name),blob:new Blob([data],{type})};$("save2").hidden=false;say("msg2","Decrypted: "+opened.name,"ok");
+    if(/^image\/(png|jpeg|gif|webp)$/.test(type)){const i=new Image;i.alt=opened.name;url=URL.createObjectURL(opened.blob);i.src=url;$("preview").append(i)}
+  }catch(e){say("msg2",e.message,"err")}
+};
+$("save2").onclick=()=>save(opened.name,opened.blob);
+</script></body></html>
